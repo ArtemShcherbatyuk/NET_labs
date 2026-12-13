@@ -1,5 +1,5 @@
 abstract class Shape : IComparable<Shape>
-{
+{ 
     private string _name = "";
 
     public string Name
