@@ -260,5 +260,5 @@ class Program
             Console.WriteLine($"Некоректне значення. Введіть ціле число від {min} до {max}.");
         }
     }
-}
+} 
 
