@@ -1,5 +1,5 @@
 ﻿class Program
-{
+{ 
     static void Main()
     {
         int[] scores = { 96, 85, 60, 75, 90, 97, 64 };
