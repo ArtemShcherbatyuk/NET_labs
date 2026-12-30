@@ -1,0 +1,34 @@
+using System.ComponentModel.DataAnnotations;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Shop.BLL.Common;
+using Shop.BLL.Dtos;
+using Shop.DAL.Data;
+using Shop.DAL.Entities;
+
+namespace Shop.BLL.Features.Products;
+
+public record GetProductByIdQuery(int Id) : IRequest<ProductDetailsDto>;
+
+public class GetProductByIdHandler : IRequestHandler<GetProductByIdQuery, ProductDetailsDto>
+{
+    private readonly AppDbContext _db;
+
+    public GetProductByIdHandler(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<ProductDetailsDto> Handle(GetProductByIdQuery request, CancellationToken ct)
+    {
+        var id = request.Id;
+        var product = await _db.Products
+            .Where(p => p.Id == id)
+            .Select(p => new ProductDetailsDto(
+                p.Id, p.CategoryId, p.Category.Name, p.Sku, p.Name,
+                p.Description, p.Price, p.Stock, p.IsActive))
+            .FirstOrDefaultAsync(ct);
+
+        return product ?? throw new NotFoundException("Товар", id);
+    }
+}

@@ -1,0 +1,42 @@
+using Microsoft.EntityFrameworkCore;
+using Shop.BLL.Common;
+using Shop.BLL.Dtos;
+using Shop.BLL.Features.Orders;
+using Shop.DAL.Entities;
+
+namespace Shop.Tests;
+
+public class GetOrdersHandlerTests : IDisposable
+{
+    private readonly TestDb _db = new();
+
+    public void Dispose() => _db.Dispose();
+
+    [Fact]
+    public async Task Handle_Customer_ReturnsOnlyOwnOrders()
+    {
+        var me = TestData.AddCustomer(_db.Context, userId: 10);
+        var own = TestData.AddOrder(_db.Context, me);
+        TestData.AddOrder(_db.Context, TestData.AddCustomer(_db.Context, userId: 20));
+        await _db.Context.SaveChangesAsync();
+
+        var handler = new GetOrdersHandler(_db.Context, TestData.CurrentUser(10, RoleNames.Customer));
+        var result = await handler.Handle(new GetOrdersQuery(new OrderQuery()), CancellationToken.None);
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal(own.Id, result.Items.Single().Id);
+    }
+
+    [Fact]
+    public async Task Handle_Staff_ReturnsAllOrders()
+    {
+        TestData.AddOrder(_db.Context, TestData.AddCustomer(_db.Context, userId: 10));
+        TestData.AddOrder(_db.Context, TestData.AddCustomer(_db.Context, userId: 20));
+        await _db.Context.SaveChangesAsync();
+
+        var handler = new GetOrdersHandler(_db.Context, TestData.CurrentUser(1, RoleNames.Staff));
+        var result = await handler.Handle(new GetOrdersQuery(new OrderQuery()), CancellationToken.None);
+
+        Assert.Equal(2, result.TotalCount);
+    }
+}
